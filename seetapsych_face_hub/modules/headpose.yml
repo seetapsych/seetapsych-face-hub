@@ -1,0 +1,46 @@
+version: '1.0'
+module:
+  uid: 6e631acf-8845-4fa2-b1dd-9d8b3f74bfe6
+  name: 6DRepNet
+  version: '1.0'
+  description: '6DRepNet single-image head pose estimation regressing a 6D rotation representation and decomposing it into per-face pitch/yaw/roll Euler angles.'
+  keywords:
+    - Face
+    - Head Pose
+    - Euler Angles
+  requirements:
+    - seetapsych-face-hub>=0.0.5
+    - onnx>=1.20.1
+    - onnxruntime>=1.24; sys_platform == 'darwin' and python_version > '3.10'
+    - onnxruntime<1.24; sys_platform == 'darwin' and python_version <= '3.10'
+    - onnxruntime-gpu>=1.24; sys_platform != 'darwin' and python_version > '3.10'
+    - onnxruntime-gpu<1.24; sys_platform != 'darwin' and python_version <= '3.10'
+    - opencv-python>=4.11.0.86
+packages:
+  - uid: bd26aa09-57c9-41c0-8808-00926a6fc9ff
+    name: FacePose-6DRepNet
+    description: Regress a 6D rotation representation from each detected face crop and decompose it into pitch/yaw/roll Euler angles in degrees
+    version: '1.0'
+    usage_models: []
+    inputs: []
+    provides:
+      - face/pose
+    requires:
+      - face/detection
+    entry:
+      method: seetapsych_face_hub.headpose.package.load
+    parameters:
+      - name: bbox_expand
+        type: number
+        value: 0.2
+        text: Bounding Box Expand
+        description: Face-box expansion ratio applied before cropping the head. Larger values include more of the head (hair, chin) but may admit background; smaller values crop tighter to the detector box.
+    models:
+      - uid: 57aa8b97-b6a2-4eda-86be-cab49c2aeb8f
+        name: mobilenetv2.onnx
+        version: '1.0'
+        recommended: true
+        download:
+          index: mobilenetv2.onnx
+          sha256: 1e902872868e483bd0e4f8f4a8ff2a4d61c2ccbca9dadf748e5479b5cc86a9e9
+          url: https://www.modelscope.cn/models/seetapsych/seetapsych-models/resolve/master/6drepnet/mobilenetv2.onnx

@@ -1,6 +1,6 @@
 # SeetaPsych Face Hub
 
-> SeetaPsych 社区维护的开源人脸算法模块，覆盖检测、关键点、人脸网格与特征提取。
+> SeetaPsych 社区维护的开源人脸算法模块，覆盖检测、关键点、人脸网格、头部姿态与特征提取。
 
 简体中文 | [English](README.md)
 
@@ -44,6 +44,7 @@ pipeline.add_attributes("face/detection")
 * [examples/image_retinaface.py](examples/image_retinaface.py) — 静态图像人脸检测 + 基于 InsightFace RetinaFace 的 5 点关键点提取。
 * [examples/image_mediapipe.py](examples/image_mediapipe.py) — 静态图像人脸检测 + 基于 MediaPipe Tasks 的 468 点 3D 人脸网格。
 * [examples/image_arcface.py](examples/image_arcface.py) — 静态图像 RetinaFace 检测 + 512 维 ArcFace 嵌入向量提取，含声纹风格频谱可视化。
+* [examples/image_headpose.py](examples/image_headpose.py) — 静态图像 RetinaFace 检测 + 6DRepNet 头部姿态，含 X/Y/Z 坐标轴与 pitch/yaw/roll 角度叠加显示。
 * [examples/camera_selection.py](examples/camera_selection.py) — 实时摄像头人脸检测 + 基于 PID 的目标筛选与跟踪。
 
 ### 模块列表
@@ -53,6 +54,7 @@ pipeline.add_attributes("face/detection")
 | [insightface/retinaface.yml](seetapsych_face_hub/modules/insightface/retinaface.yml) | FaceDetection-RetinaFace(InsightFace) |
 | [insightface/arcface.yml](seetapsych_face_hub/modules/insightface/arcface.yml) | FaceFeature-ArcFace(InsightFace) |
 | [mediapipe.yml](seetapsych_face_hub/modules/mediapipe.yml) | FaceDetection-MediaPipe, FaceMesh-MediaPipe |
+| [headpose.yml](seetapsych_face_hub/modules/headpose.yml) | FacePose-6DRepNet |
 | [retinaface.yml](https://github.com/seetapsych/seetapsych-face-hub/blob/main/seetapsych_face_hub/modules/retinaface.yml) | FaceDetection-RetinaFace(PyTorch) |
 
 ### InsightFace (RetinaFace)
@@ -183,8 +185,42 @@ pipeline.add_attributes("face/detection")
 **输出属性**
 - `face/mesh` — [规格定义](https://github.com/seetapsych/seetapsych-attributes#facemesh)。
 
+### 6DRepNet (头部姿态)
+
+> 6DRepNet 单图头部姿态估计：从回归得到的 3D 旋转矩阵分解出每张人脸的 pitch、yaw、roll 欧拉角。
+
+<div align="center" id="figure-headpose-result">
+  <img src="assets/example-headpose.jpg" alt="6DRepNet 头部姿态可视化：样本人像上的人脸框、X/Y/Z 姿态坐标轴与 pitch/yaw/roll 角度标签" height="480"/>
+  <p><em><strong>图 4</strong> 6DRepNet 头部姿态输出可视化 — 人脸框、位于人脸中心的 X（红）/ Y（绿）/ Z（蓝）旋转轴，以及以度数为单位的 pitch/yaw/roll 角度。</em></p>
+</div>
+
+模块配置：[headpose.yml](seetapsych_face_hub/modules/headpose.yml)
+
+| 算法包名称 | 提供属性 | 依赖属性 |
+|---|---|---|
+| FacePose-6DRepNet | `face/pose` | `face/detection` |
+
+**说明**：对每张检测到的人脸裁剪回归 6D 旋转表示，并分解为以度数为单位的 pitch/yaw/roll 欧拉角。
+
+**参数**
+
+| 名称 | 类型 | 默认值 | 说明与调优建议 |
+|---|---|---|---|
+| bbox_expand | number | 0.2 | 裁剪头部前对人脸框的扩展比例。值越大，纳入的头部区域越多（头发、下巴），但可能引入背景；值越小，裁剪越贴近检测框。 |
+
+**模型**
+
+| 名称 | 推荐 | 备注 |
+|---|---|---|
+| mobilenetv2.onnx | ✓ | MobileNetV2 主干，输入 224×224 |
+
+**输出属性**
+- `face/pose` — [规格定义](https://github.com/seetapsych/seetapsych-attributes#facepose)。角度按 `R = Rz(roll) @ Ry(yaw) @ Rx(pitch)` 定义；算法不返回 `R`，但可用该式从三个角度反算。方向语义（已在真实人脸裁剪上实测）：pitch 为正表示抬头，yaw 为正表示面部朝向图像左侧，roll 为正表示图像内顺时针倾斜。
+
 ## 参考文献
 
 - [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/guide)
 - [InsightFace](https://github.com/deepinsight/insightface)
 - [Pytorch_Retinaface](https://github.com/biubug6/Pytorch_Retinaface)
+- [6DRepNet](https://github.com/thohemp/6DRepNet)
+- [head-pose-estimation](https://github.com/yakhyo/head-pose-estimation)

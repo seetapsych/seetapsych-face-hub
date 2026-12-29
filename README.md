@@ -43,6 +43,7 @@ For complete end-to-end examples with visualization, see:
 * [examples/image_retinaface.py](examples/image_retinaface.py) — static-image face detection + 5-point landmarks via InsightFace RetinaFace.
 * [examples/image_mediapipe.py](examples/image_mediapipe.py) — static-image face detection + 468-point 3D mesh via MediaPipe Tasks.
 * [examples/image_arcface.py](examples/image_arcface.py) — static-image RetinaFace + 512-dim ArcFace embedding with voiceprint-style spectrum visualization.
+* [examples/image_headpose.py](examples/image_headpose.py) — static-image RetinaFace + 6DRepNet head pose with X/Y/Z axis and pitch/yaw/roll overlay.
 * [examples/camera_selection.py](examples/camera_selection.py) — live-camera face detection + PID-based target selection & tracking.
 
 ### Module Catalog
@@ -52,6 +53,7 @@ For complete end-to-end examples with visualization, see:
 | [insightface/retinaface.yml](seetapsych_face_hub/modules/insightface/retinaface.yml) | FaceDetection-RetinaFace(InsightFace) |
 | [insightface/arcface.yml](seetapsych_face_hub/modules/insightface/arcface.yml) | FaceFeature-ArcFace(InsightFace) |
 | [mediapipe.yml](seetapsych_face_hub/modules/mediapipe.yml) | FaceDetection-MediaPipe, FaceMesh-MediaPipe |
+| [headpose.yml](seetapsych_face_hub/modules/headpose.yml) | FacePose-6DRepNet |
 | [retinaface.yml](https://github.com/seetapsych/seetapsych-face-hub/blob/main/seetapsych_face_hub/modules/retinaface.yml) | FaceDetection-RetinaFace(PyTorch) |
 
 ### InsightFace (RetinaFace)
@@ -182,8 +184,42 @@ Module config: [mediapipe.yml](seetapsych_face_hub/modules/mediapipe.yml)
 **Output Attributes**
 - `face/mesh` — [spec](https://github.com/seetapsych/seetapsych-attributes#facemesh).
 
+### 6DRepNet (Head Pose)
+
+> 6DRepNet single-image head pose estimation: per-face pitch, yaw and roll Euler angles decomposed from a regressed 3D rotation matrix.
+
+<div align="center" id="figure-headpose-result">
+  <img src="assets/example-headpose.jpg" alt="6DRepNet head pose visualization of a face box, X/Y/Z pose axes and pitch/yaw/roll angle label on a sample portrait" height="480"/>
+  <p><em><strong>Figure 4.</strong> 6DRepNet head pose output visualization — face box, X (red) / Y (green) / Z (blue) rotation axes at the face center, and the pitch/yaw/roll angles in degrees.</em></p>
+</div>
+
+Module config: [headpose.yml](seetapsych_face_hub/modules/headpose.yml)
+
+| Package Name | Provides Attributes | Requires Attributes |
+|---|---|---|
+| FacePose-6DRepNet | `face/pose` | `face/detection` |
+
+**Description**: Regress a 6D rotation representation from each detected face crop and decompose it into pitch/yaw/roll Euler angles in degrees
+
+**Parameters**
+
+| Name | Type | Default | Description & Tuning |
+|---|---|---|---|
+| bbox_expand | number | 0.2 | Face-box expansion ratio applied before cropping the head. Larger values include more of the head (hair, chin) but may admit background; smaller values crop tighter to the detector box. |
+
+**Models**
+
+| Name | Recommended | Notes |
+|---|---|---|
+| mobilenetv2.onnx | ✓ | MobileNetV2 backbone, 224×224 input |
+
+**Output Attributes**
+- `face/pose` — [spec](https://github.com/seetapsych/seetapsych-attributes#facepose). Angles are documented against `R = Rz(roll) @ Ry(yaw) @ Rx(pitch)`; `R` is not returned but can be rebuilt from the angles. Orientation semantics (verified on real face crops): positive pitch looks up, positive yaw turns the face toward the image left, positive roll tilts clockwise.
+
 ## References
 
 - [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/guide)
 - [InsightFace](https://github.com/deepinsight/insightface)
 - [Pytorch_Retinaface](https://github.com/biubug6/Pytorch_Retinaface)
+- [6DRepNet](https://github.com/thohemp/6DRepNet)
+- [head-pose-estimation](https://github.com/yakhyo/head-pose-estimation)
